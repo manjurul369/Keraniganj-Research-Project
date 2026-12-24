@@ -1,0 +1,40 @@
+cff-version: 1.2.0
+message: "If you use this code, please cite this repository, and the article once it is published."
+title: "Code for: Urbanization and Surface Heat in a Peri-Urban Deltaic Landscape: Land Change, Hot Spot Forecasting and Cooling Potential in Keraniganj, Bangladesh (1995–2025)"
+type: software
+version: 1.0.0
+date-released: 2026-12-24
+license: MIT
+authors:
+  - family-names: "Sourav"
+    given-names: "Anindo Paul"
+    affiliation: "Department of Geology and Mining, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Islam"
+    given-names: "Md Manjurul"
+    affiliation: "Department of Soil, Water and Environment, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Sikder"
+    given-names: "Tama"
+    affiliation: "Department of Botany, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Ahmed"
+    given-names: "Mahfuj"
+    affiliation: "Department of Geology and Mining, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Hossain"
+    given-names: "Md. Tousif"
+    affiliation: "Department of Geology and Mining, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Chakraborty"
+    given-names: "Sauvik"
+    affiliation: "Department of Geology and Mining, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Al Munim"
+    given-names: "Sakib Fuhad"
+    affiliation: "Department of Geology and Mining, University of Barishal, Barishal 8254, Bangladesh"
+  - family-names: "Alam"
+    given-names: "Mahbubul"
+    affiliation: "Department of Geology and Mining, University of Barishal, Barishal 8254, Bangladesh"
+repository-code: "https://github.com/manjurul369/Keraniganj-Research-Project"
+keywords:
+  - land surface temperature
+  - emerging hot spot analysis
+  - conformal prediction
+  - explainable machine learning
+  - land-cover change
+  - Bangladesh

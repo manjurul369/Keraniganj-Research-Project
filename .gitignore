@@ -1,0 +1,24 @@
+# data and result tables stay on the authors' computers: this repository holds code only
+data/*
+!data/README.md
+reference_results/
+
+# outputs (recreated by run_all.py)
+results/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.ipynb_checkpoints/
+
+# GIS side files
+*.aux.xml
+*.shp.xml
+
+# OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
