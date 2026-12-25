@@ -66,7 +66,7 @@ The figures use the Arial font. Without it, Matplotlib uses its default font and
 ## Running the full analysis
 
 The input data are not in this repository. [data/README.md](data/README.md) lists the files, their names and their
-sources. With these files in `data/`, run:
+sources. The Google Earth Engine scripts in [gee/](gee/README.md) make the maps. With these files in `data/`, run:
 
 ```bash
 python run_all.py
@@ -97,7 +97,7 @@ Part C needs the maps of part B, and part D needs all the others.
 ├── run_all.py               runs everything in order
 ├── verify_results.py        compares new results with the published ones
 ├── data/README.md           list of the input files (the data are not included)
-├── gee/                     Google Earth Engine scripts (to be added)
+├── gee/                     Google Earth Engine scripts that made the input maps
 ├── src/
 │   ├── paths.py             all input and output locations
 │   ├── preparation/         yearly NDVI and NDBI means from the maps
@@ -129,8 +129,6 @@ Part C needs the maps of part B, and part D needs all the others.
 ## Not included
 
 * **Data and result tables.** This repository holds code only.
-* **Google Earth Engine scripts.** The satellite processing and the land-cover classification were done in Google Earth
-  Engine. These scripts will be added to `gee/`. The Python code starts from the processed maps.
 * **Figure 1** (study area). It was made in GIS software.
 
 ## Licence

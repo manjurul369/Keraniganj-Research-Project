@@ -7,8 +7,9 @@ var aoiGeom = aoi.geometry();
 var START_YEAR = 1995;
 var END_YEAR = 2025;
 
-var START_MONTH = 1;
-var END_MONTH = 12;
+// March-May, the same season as LST. END_MONTH is included.
+var START_MONTH = 3;
+var END_MONTH = 5;
 
 var SCALE = 30;
 var CRS = 'EPSG:32646';
@@ -25,8 +26,8 @@ var SR_DN_MAX = 43636;
 
 var EXPORT_FOLDER = '2026-12-23';
 
-var RUN_TAG = APPLY_ROY_HARMONIZATION ?
-  'ROY_ON' : 'ROY_OFF';
+var RUN_TAG = 'MAR_MAY_' + (APPLY_ROY_HARMONIZATION ?
+  'ROY_ON' : 'ROY_OFF');
 
 var FILE_NAME =
   'Keraniganj_Annual_NDVI_NDBI_1995_2025_' + RUN_TAG;
@@ -673,7 +674,7 @@ function createAnnualFeature(year, candidates, candidateStats) {
 
     harmonization: harmonizationText,
 
-    composite: 'Annual pixel-wise median of scene-level indices',
+    composite: 'March-May pixel-wise median of scene-level indices',
 
     window_months: START_MONTH + '-' + END_MONTH,
 
