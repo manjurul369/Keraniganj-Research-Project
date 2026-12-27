@@ -8,7 +8,7 @@ Code for the study
 
 ## Authors
 
-Anindo Paul Sourav¹, Md Manjurul Islam², Tama Sikder³, Mahfuj Ahmed¹, Md. Tousif Hossain¹, Sauvik Chakraborty¹,
+Anindo Paul Sourav¹, Md Manjurul Islam²,Mahfuj Ahmed¹, Tama Sikder³, Md. Tousif Hossain¹, Sauvik Chakraborty¹,
 Sakib Fuhad Al Munim¹, Mahbubul Alam¹
 
 ¹ Department of Geology and Mining, ² Department of Soil, Water and Environment, ³ Department of Botany,
