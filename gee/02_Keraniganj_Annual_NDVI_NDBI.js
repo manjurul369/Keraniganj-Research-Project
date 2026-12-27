@@ -1,3 +1,4 @@
+
 var aoi = ee.FeatureCollection(
   'projects/ee-anindo046/assets/Keraniganj'
 );
@@ -7,7 +8,6 @@ var aoiGeom = aoi.geometry();
 var START_YEAR = 1995;
 var END_YEAR = 2025;
 
-// March-May, the same season as LST. END_MONTH is included.
 var START_MONTH = 3;
 var END_MONTH = 5;
 
@@ -26,11 +26,18 @@ var SR_DN_MAX = 43636;
 
 var EXPORT_FOLDER = '2026-12-23';
 
-var RUN_TAG = 'MAR_MAY_' + (APPLY_ROY_HARMONIZATION ?
-  'ROY_ON' : 'ROY_OFF');
+var WINDOW_TAG = 'MAR_MAY';
+
+var RUN_TAG = APPLY_ROY_HARMONIZATION ?
+  'ROY_ON' : 'ROY_OFF';
 
 var FILE_NAME =
-  'Keraniganj_Annual_NDVI_NDBI_1995_2025_' + RUN_TAG;
+  'Keraniganj_Annual_NDVI_NDBI_1995_2025_' +
+  WINDOW_TAG + '_' + RUN_TAG;
+
+
+// Roy et al. (2016), Table 2, OLS:
+// ETM+ = intercept + slope * OLI
 
 var ROY = {
   red:   {slope: 0.9372, intercept: 0.0123},
@@ -41,10 +48,20 @@ var ROY = {
 Map.centerObject(aoi, 10);
 Map.addLayer(aoi, {color: 'yellow'}, 'Keraniganj AOI', false);
 
+
+// ============================================================================
+// 2. EMPTY MASKED IMAGE
+// ============================================================================
+
 var EMPTY = ee.Image.constant([0, 0])
   .toFloat()
   .rename(['NDVI', 'NDBI'])
   .updateMask(ee.Image.constant(0));
+
+
+// ============================================================================
+// 3. NDVI AND NDBI CALCULATION
+// ============================================================================
 
 function calculateIndices(image, red, nir, swir1) {
 
@@ -76,6 +93,11 @@ function calculateIndices(image, red, nir, swir1) {
     ]);
 }
 
+
+// ============================================================================
+// 4. VALID SR DN MASK
+// ============================================================================
+
 function validSrDnMask(rawSr) {
 
   return rawSr.select('RED')
@@ -92,6 +114,11 @@ function validSrDnMask(rawSr) {
     .and(rawSr.select('SWIR1')
       .lte(SR_DN_MAX));
 }
+
+
+// ============================================================================
+// 5. LANDSAT 5 TM / LANDSAT 7 ETM+
+// ============================================================================
 
 function processL57(image) {
 
@@ -131,6 +158,11 @@ function processL57(image) {
     reflectance.select('SWIR1')
   );
 }
+
+
+// ============================================================================
+// 6. LANDSAT 8 OLI
+// ============================================================================
 
 function processL8(image) {
 
@@ -183,12 +215,18 @@ function processL8(image) {
   return calculateIndices(image, red, nir, swir1);
 }
 
+
+// ============================================================================
+// 7. COLLECTION FUNCTIONS
+// ============================================================================
+
 function getRawCollection(collectionId, startDate, endDate) {
 
   return ee.ImageCollection(collectionId)
     .filterBounds(aoiGeom)
     .filterDate(startDate, endDate);
 }
+
 
 function makeCandidate(
   key,
@@ -224,6 +262,11 @@ function makeCandidate(
     rawSceneCount: raw.size()
   };
 }
+
+
+// ============================================================================
+// 8. POST-QA VALID COVERAGE DIAGNOSTICS
+// ============================================================================
 
 function getCandidateStats(candidates) {
 
@@ -264,7 +307,197 @@ function getCandidateStats(candidates) {
   );
 }
 
-function chooseCandidate(candidates, candidateStats) {
+
+// ============================================================================
+// 9. AUTOMATIC SOURCE SELECTION
+// ============================================================================
+
+function chooseCandidate(candidates, candidateStats, year) {
+
+  // --------------------------------------------------------------------------
+  // SPECIAL 2010 SOURCE SELECTION
+  // --------------------------------------------------------------------------
+
+  if (year === 2010) {
+
+    // Find maximum valid coverage among Tier 1 candidates.
+    var tier1MaxCoverage = ee.Number(0);
+
+    candidates.forEach(function(candidate) {
+
+      if (candidate.tier === 'Tier 1') {
+
+        var pct = ee.Number(
+          candidateStats.get(candidate.key + '_valid', 0)
+        );
+
+        tier1MaxCoverage = tier1MaxCoverage.max(pct);
+      }
+    });
+
+    var hasTier1Coverage = tier1MaxCoverage.gt(0);
+
+    var selectedIndex = ee.Number(0);
+    var selectedCoverage = ee.Number(0);
+
+    // Maximum coverage selection.
+    // Ties retain original candidate priority.
+    for (var j = 0; j < candidates.length; j++) {
+
+      var candidateCoverage = ee.Number(
+        candidateStats.get(candidates[j].key + '_valid', 0)
+      );
+
+      var tierAllowed = ee.Number(
+        ee.Algorithms.If(
+          hasTier1Coverage,
+          candidates[j].tier === 'Tier 1' ? 1 : 0,
+          candidates[j].tier === 'Tier 2' ? 1 : 0
+        )
+      ).eq(1);
+
+      var useCandidate = tierAllowed.and(
+        candidateCoverage.gt(selectedCoverage)
+      );
+
+      selectedIndex = ee.Number(
+        ee.Algorithms.If(
+          useCandidate,
+          j,
+          selectedIndex
+        )
+      );
+
+      selectedCoverage = ee.Number(
+        ee.Algorithms.If(
+          useCandidate,
+          candidateCoverage,
+          selectedCoverage
+        )
+      );
+    }
+
+    var chosenCollection2010 =
+      ee.ImageCollection(candidates[0].collection);
+
+    var chosenSensor2010 = ee.String(candidates[0].sensor);
+    var chosenTier2010 = ee.String(candidates[0].tier);
+    var chosenSource2010 = ee.String(candidates[0].collectionId);
+
+    var chosenRawCount2010 =
+      ee.Number(candidates[0].rawSceneCount);
+
+    var chosenMeanObs2010 = ee.Number(
+      candidateStats.get(candidates[0].key + '_obs', 0)
+    );
+
+    for (var k = 1; k < candidates.length; k++) {
+
+      var isSelected = selectedIndex.eq(k);
+
+      chosenCollection2010 = ee.ImageCollection(
+        ee.Algorithms.If(
+          isSelected,
+          candidates[k].collection,
+          chosenCollection2010
+        )
+      );
+
+      chosenSensor2010 = ee.String(
+        ee.Algorithms.If(
+          isSelected,
+          candidates[k].sensor,
+          chosenSensor2010
+        )
+      );
+
+      chosenTier2010 = ee.String(
+        ee.Algorithms.If(
+          isSelected,
+          candidates[k].tier,
+          chosenTier2010
+        )
+      );
+
+      chosenSource2010 = ee.String(
+        ee.Algorithms.If(
+          isSelected,
+          candidates[k].collectionId,
+          chosenSource2010
+        )
+      );
+
+      chosenRawCount2010 = ee.Number(
+        ee.Algorithms.If(
+          isSelected,
+          candidates[k].rawSceneCount,
+          chosenRawCount2010
+        )
+      );
+
+      chosenMeanObs2010 = ee.Number(
+        ee.Algorithms.If(
+          isSelected,
+          candidateStats.get(candidates[k].key + '_obs', 0),
+          chosenMeanObs2010
+        )
+      );
+    }
+
+    var hasValid2010 = selectedCoverage.gt(0);
+
+    var safeCollection2010 = ee.ImageCollection(
+      ee.Algorithms.If(
+        hasValid2010,
+        chosenCollection2010,
+        ee.ImageCollection([EMPTY])
+      )
+    );
+
+    return {
+
+      collection: safeCollection2010,
+
+      sensor: ee.String(ee.Algorithms.If(
+        hasValid2010,
+        chosenSensor2010,
+        'No valid source'
+      )),
+
+      tier: ee.String(ee.Algorithms.If(
+        hasValid2010,
+        chosenTier2010,
+        'None'
+      )),
+
+      source: ee.String(ee.Algorithms.If(
+        hasValid2010,
+        chosenSource2010,
+        'NONE'
+      )),
+
+      rawSceneCount: ee.Number(ee.Algorithms.If(
+        hasValid2010,
+        chosenRawCount2010,
+        0
+      )),
+
+      validAreaPct: selectedCoverage.multiply(100),
+
+      meanObs: ee.Number(ee.Algorithms.If(
+        hasValid2010,
+        chosenMeanObs2010,
+        0
+      )),
+
+      hasValid: hasValid2010
+    };
+  }
+
+
+  // --------------------------------------------------------------------------
+  // ORIGINAL SOURCE PRIORITY: ALL OTHER YEARS
+  // --------------------------------------------------------------------------
 
   var last = candidates.length - 1;
 
@@ -439,6 +672,11 @@ function chooseCandidate(candidates, candidateStats) {
   };
 }
 
+
+// ============================================================================
+// 10. CANDIDATE COUNT
+// ============================================================================
+
 function candidateCount(candidates, key) {
 
   var count = ee.Number(0);
@@ -453,6 +691,11 @@ function candidateCount(candidates, key) {
 
   return count;
 }
+
+
+// ============================================================================
+// 11. YEAR-WISE SOURCE PRIORITY
+// ============================================================================
 
 function buildCandidates(year, startDate, endDate) {
 
@@ -503,6 +746,7 @@ function buildCandidates(year, startDate, endDate) {
     ];
   }
 
+
   if (year === 2012) {
 
     return [
@@ -550,6 +794,7 @@ function buildCandidates(year, startDate, endDate) {
     ];
   }
 
+
   return [
 
     makeCandidate(
@@ -575,11 +820,17 @@ function buildCandidates(year, startDate, endDate) {
   ];
 }
 
+
+// ============================================================================
+// 12. ANNUAL STATISTICS
+// ============================================================================
+
 function createAnnualFeature(year, candidates, candidateStats) {
 
   var selection = chooseCandidate(
     candidates,
-    candidateStats
+    candidateStats,
+    year
   );
 
   var safeCollection = selection.collection
@@ -644,13 +895,9 @@ function createAnnualFeature(year, candidates, candidateStats) {
 
   var status = ee.String(
     ee.Algorithms.If(
-
       selection.hasValid,
-
       'Valid post-QA observations available',
-
       'NO VALID POST-QA OBSERVATIONS: inspect source diagnostics'
-
     )
   );
 
@@ -674,9 +921,9 @@ function createAnnualFeature(year, candidates, candidateStats) {
 
     harmonization: harmonizationText,
 
-    composite: 'March-May pixel-wise median of scene-level indices',
+    composite: 'March-May annual pixel-wise median of scene-level indices',
 
-    window_months: START_MONTH + '-' + END_MONTH,
+    window_months: '03-05',
 
     NDVI_obs_mean: ee.Number(
       summaryStats.get('NDVI_obs_mean', 0)
@@ -712,11 +959,17 @@ function createAnnualFeature(year, candidates, candidateStats) {
     .set(properties);
 }
 
+
+// ============================================================================
+// 13. ANNUAL NDVI AND NDBI GEOTIFF EXPORT
+// ============================================================================
+
 function exportAnnualRasters(year, candidates, candidateStats) {
 
   var selection = chooseCandidate(
     candidates,
-    candidateStats
+    candidateStats,
+    year
   );
 
   var safeCollection = selection.collection
@@ -735,7 +988,7 @@ function exportAnnualRasters(year, candidates, candidateStats) {
     .toFloat();
 
   var ndviName =
-    'Keraniganj_NDVI_' + year + '_' + RUN_TAG;
+    'Keraniganj_NDVI_' + year + '_' + WINDOW_TAG + '_' + RUN_TAG;
 
   Export.image.toDrive({
 
@@ -760,7 +1013,7 @@ function exportAnnualRasters(year, candidates, candidateStats) {
   });
 
   var ndbiName =
-    'Keraniganj_NDBI_' + year + '_' + RUN_TAG;
+    'Keraniganj_NDBI_' + year + '_' + WINDOW_TAG + '_' + RUN_TAG;
 
   Export.image.toDrive({
 
@@ -784,17 +1037,17 @@ function exportAnnualRasters(year, candidates, candidateStats) {
 
   });
 
-  print(
-    'Separate NDVI and NDBI GeoTIFF export tasks created for:',
-    year
-  );
 }
+
+
+// ============================================================================
+// 14. BUILD ALL YEARS
+// ============================================================================
 
 var annualFeatures = [];
 
-var candidatesByYear = {};
-
-var candidateStatsByYear = {};
+var candidates2010 = null;
+var candidateStats2010 = null;
 
 for (var y = START_YEAR; y <= END_YEAR; y++) {
 
@@ -820,9 +1073,10 @@ for (var y = START_YEAR; y <= END_YEAR; y++) {
     candidates
   );
 
-  candidatesByYear[y] = candidates;
-
-  candidateStatsByYear[y] = candidateStats;
+  if (y === 2010) {
+    candidates2010 = candidates;
+    candidateStats2010 = candidateStats;
+  }
 
   annualFeatures.push(
     createAnnualFeature(
@@ -844,74 +1098,21 @@ var annualTable = ee.FeatureCollection(
   annualFeatures
 ).sort('year');
 
-var sampleYears = [
-  1995,
-  2000,
-  2002,
-  2005,
-  2010,
-  2012,
-  2015,
-  2020,
-  2025
-];
 
-var sampleOutput = annualTable
+// ============================================================================
+// 15. 2010 SOURCE DIAGNOSTICS
+// ============================================================================
 
-  .filter(
-    ee.Filter.inList('year', sampleYears)
-  )
+var diagnostics2010 = ee.FeatureCollection(
+  candidates2010.map(function(candidate) {
 
-  .select([
-
-    'year',
-    'sensor',
-    'data_tier',
-    'source_collection',
-    'source_scene_count',
-    'source_valid_area_pct',
-    'selection_status',
-
-    'NDVI_mean',
-    'NDVI_stdDev',
-    'NDVI_min',
-    'NDVI_max',
-
-    'NDBI_mean',
-    'NDBI_stdDev',
-    'NDBI_min',
-    'NDBI_max',
-
-    'NDVI_obs_mean',
-    'NDBI_obs_mean',
-
-    'NDVI_valid_area_pct',
-    'NDBI_valid_area_pct'
-
-  ]);
-
-print(
-  'SAMPLE ANNUAL RESULTS | SELECTED YEARS',
-  sampleOutput
-);
-
-var candidates2002 = candidatesByYear[2002];
-
-var stats2002 = candidateStatsByYear[2002];
-
-var diagnostic2002 = candidates2002.map(
-  function(candidate) {
-
-    var validPct = ee.Number(
-      stats2002.get(
-        candidate.key + '_valid',
-        0
-      )
-    ).multiply(100);
+    var validFraction = ee.Number(
+      candidateStats2010.get(candidate.key + '_valid', 0)
+    );
 
     return ee.Feature(null, {
 
-      year: 2002,
+      year: 2010,
 
       source_key: candidate.key,
 
@@ -923,32 +1124,94 @@ var diagnostic2002 = candidates2002.map(
 
       raw_scene_count: candidate.rawSceneCount,
 
-      post_QA_valid_area_pct: validPct,
+      post_QA_valid_area_pct: validFraction.multiply(100),
 
       mean_valid_observations_per_pixel: ee.Number(
-        stats2002.get(
-          candidate.key + '_obs',
-          0
-        )
-      ),
-
-      has_any_valid_pixel: ee.Number(
-        ee.Algorithms.If(
-          validPct.gt(0),
-          1,
-          0
-        )
+        candidateStats2010.get(candidate.key + '_obs', 0)
       )
 
     });
 
-  }
+  })
 );
 
-print(
-  '2002 SOURCE DIAGNOSTICS | ALL CANDIDATES',
-  ee.FeatureCollection(diagnostic2002)
+var selection2010 = chooseCandidate(
+  candidates2010,
+  candidateStats2010,
+  2010
 );
+
+var selectedReport2010 = ee.FeatureCollection([
+
+  ee.Feature(null, {
+
+    year: 2010,
+
+    selected_sensor: selection2010.sensor,
+
+    selected_data_tier: selection2010.tier,
+
+    selected_source: selection2010.source,
+
+    selected_scene_count: selection2010.rawSceneCount,
+
+    selected_valid_area_pct: selection2010.validAreaPct,
+
+    selected_mean_observations_per_pixel: selection2010.meanObs,
+
+    selection_rule:
+      'Maximum post-QA valid-area coverage within Tier 1; ' +
+      'Tier 2 only if no Tier 1 coverage; original priority breaks ties'
+
+  })
+
+]);
+
+print('2010 CANDIDATE-WISE POST-QA COVERAGE', diagnostics2010);
+
+print('2010 FINAL SOURCE SELECTION', selectedReport2010);
+
+
+// ============================================================================
+// 16. COMPACT CONSOLE SUMMARY | ALL YEARS
+// ============================================================================
+
+var consoleSummary = annualTable.select([
+
+  'year',
+
+  'sensor',
+
+  'data_tier',
+
+  'source_scene_count',
+
+  'source_valid_area_pct',
+
+  'NDVI_mean',
+
+  'NDBI_mean',
+
+  'NDVI_valid_area_pct',
+
+  'NDBI_valid_area_pct',
+
+  'selection_status'
+
+]);
+
+print('MARCH-MAY ANNUAL SUMMARY | 1995-2025', consoleSummary);
+
+print(
+  'March-May | 30 m | ' + CRS +
+  ' | 2010 max-coverage source selection | ' + RUN_TAG +
+  ' | 1 CSV + 62 GeoTIFF tasks'
+);
+
+
+// ============================================================================
+// 17. SINGLE CSV EXPORT | ALL YEARS
+// ============================================================================
 
 Export.table.toDrive({
 
@@ -1004,10 +1267,3 @@ Export.table.toDrive({
   ]
 
 });
-
-print(
-  'CSV export task created: ' +
-  START_YEAR + '–' + END_YEAR
-);
-
-print('Export run: ' + RUN_TAG);
