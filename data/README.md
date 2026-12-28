@@ -15,8 +15,9 @@ The code reads them and never changes them. Temperatures are in °C. Blank cells
 | `AirTemp_MarApr.csv` | Air temperature at the time of the March–April images, 24 years |
 | `ENSO_ONI_1994_2025.csv` | Oceanic Niño Index, three-month seasons |
 
-`master-data.csv` holds the CO2 estimate as class area (km²) × a fixed factor for each class: built-up 2.6454,
-agriculture 0.1810, vegetation −0.2352, water −0.1676, bare soil −0.1825.
+`master-data.csv` holds the CO2 estimate in kt CO2 per year: class area (km²) × a fixed factor for each class. The factors
+come from Table 2 of Fattah et al. (2021), in kg C per m² and year: water −0.0459, built-up 0.0724, agriculture 0.0497,
+vegetation −0.0645, bare soil −0.0005. They are multiplied by 44/12 to give CO2.
 
 ## `landcover/`
 

@@ -172,15 +172,9 @@ w = pd.DataFrame(
 )
 w.to_csv(OUT / "trend_with_air_temperature.csv", index=False)
 print(w.round(3).to_string())
-# 7 CO2: areas x factors, with area error only
-fac = {
-    "Waterbody": -0.1676,
-    "Built-up Land": 2.6454,
-    "Agricultural land/normal vegetation": 0.1810,
-    "Vegetation": -0.2352,
-    "Bare Soil": -0.1825,
-}
-tab = {
+# 7 CO2: area x factor, with area error only. Factors in kg C m-2 yr-1 (Table 2 of Fattah et al., 2021), x 44/12 for CO2.
+# km2 x kg m-2 = kt, so the result is in kt CO2 per year. data/yearly/master-data.csv holds the mapped-area values.
+CARBON = {
     "Waterbody": -0.0459,
     "Built-up Land": 0.0724,
     "Agricultural land/normal vegetation": 0.0497,
@@ -190,33 +184,11 @@ tab = {
 rows = []
 for y in LY:
     e = E[E.Year == y]
-    f = e.Class.map(fac).values
-    g = e.Class.map(tab).values * 44 / 12
-    sim = rng.normal(e["Error-adjusted km2"].values, e["+/- 95% km2"].values / 1.96, (20000, 5))
+    f = e.Class.map(CARBON).values * 44 / 12
+    sim = rng.normal(e["Error-adjusted km2"].values, e["+/- 95% km2"].values / 1.96, (20000, 5)) @ f
     rows.append(
-        [
-            y,
-            (e["Mapped km2"] * f).sum(),
-            (e["Error-adjusted km2"] * f).sum(),
-            *np.quantile(sim @ f, [0.025, 0.975]),
-            (e["Mapped km2"] * g).sum(),
-            (e["Error-adjusted km2"] * g).sum(),
-            *np.quantile(sim @ g, [0.025, 0.975]),
-        ]
+        [y, (e["Mapped km2"] * f).sum(), (e["Error-adjusted km2"] * f).sum(), *np.quantile(sim, [0.025, 0.975])]
     )
-co = pd.DataFrame(
-    rows,
-    columns=[
-        "Year",
-        "Recalculated factors, mapped area",
-        "Recalculated, error-adjusted area",
-        "low",
-        "high",
-        "Old Table 2 coefficients, mapped area",
-        "Old Table 2, error-adjusted",
-        "low2",
-        "high2",
-    ],
-)
+co = pd.DataFrame(rows, columns=["Year", "Mapped area", "Error-adjusted area", "95% low", "95% high"])
 co.to_csv(OUT / "co2_uncertainty.csv", index=False)
 print(co.round(2).to_string())

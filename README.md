@@ -1,15 +1,15 @@
-# Surface heat, land change and cooling potential in Keraniganj, Bangladesh (1995–2025)
+# Land-cover change, surface heat and hotspot forecasting in Keraniganj, Bangladesh (1995–2025)
 
 Code for the study
 
-> **Urbanization and Surface Heat in a Peri-Urban Deltaic Landscape: Land Change, Hot Spot Forecasting and Cooling Potential in Keraniganj, Bangladesh (1995–2025)**
+> **Land-Cover Transformation and Surface-Heat Dynamics in a Peri-Urban Delta: Hotspot Forecasting and Spatially Targeted Cooling in Keraniganj, Bangladesh (1995–2025)**
 >
 > Manuscript in preparation.
 
 ## Authors
 
-Anindo Paul Sourav¹, Md Manjurul Islam²,Mahfuj Ahmed¹, Tama Sikder³, Md. Tousif Hossain¹, Sauvik Chakraborty¹,
-Sakib Fuhad Al Munim¹, Mahbubul Alam¹
+Anindo Paul Sourav¹, Md Manjurul Islam², Mahfuj Ahmed¹, Tama Sikder³, Md. Tousif Hossain¹, Sauvik Chakraborty¹,
+Sakib Fuhad Al Munim¹, Mahbubul Alam¹, Sukhen Goswami¹ (corresponding author)
 
 ¹ Department of Geology and Mining, ² Department of Soil, Water and Environment, ³ Department of Botany,
 University of Barishal, Barishal 8254, Bangladesh
@@ -18,14 +18,15 @@ University of Barishal, Barishal 8254, Bangladesh
 
 The study area is Keraniganj, a 190.8 km² upazila beside Dhaka. The code uses Landsat land surface temperature (LST),
 vegetation (NDVI) and built-up (NDBI) indices for March–May of every year from 1995 to 2025, and land-cover maps for
-1995, 2005, 2015 and 2025. It answers four questions:
+1995, 2005, 2015 and 2025. The parts are:
 
 | Part | Folder | What it does |
 |---|---|---|
 | **A** Yearly means | `src/yearly/` | Tests 17 time-series models and 12 models with extra predictors, and forecasts LST, NDVI and NDBI to 2040 |
 | **B** Hot spots | `src/hotspots/` | Maps heat hot spots (Getis-Ord Gi\*), forecasts them one and five years ahead, and maps 2026 and 2030 |
 | **C** Causes and cooling | `src/causes/` | Emerging hot spot types, conformal prediction zones, XGBoost with SHAP, geographically weighted regression, cooling scenarios |
-| **D** Article | `src/article/` | Land-cover change, error-adjusted areas, trends, and the article figures |
+| **D** Article | `src/article/` | Land-cover change, error-adjusted areas, trends, the land-based CO2 estimate, and the article figures |
+| **GEE** | `gee/` | Google Earth Engine scripts that made the maps from satellite and climate data |
 
 [docs/WORKFLOW.md](docs/WORKFLOW.md) explains the steps. [docs/OUTPUTS.md](docs/OUTPUTS.md) shows which script and file
 give each table and figure.
@@ -117,18 +118,21 @@ Part C needs the maps of part B, and part D needs all the others.
 * Extra predictors are used only if they were known before the season, for example the latest earlier land-cover map.
 * Cut-offs for the conformal zones come only from earlier forecasts.
 * Parts A, B and C each have a leakage test: all later data are replaced with random numbers, and the forecasts must stay the same.
+* The row "chosen in advance" in Table 6 picks, for each year from 2018, the model with the smallest error in the earlier test years.
 * Random processes have fixed seeds.
 
 ## Limits
 
 * LST describes the daytime surface in clear March–May weather. It is not air temperature.
+* The land-based CO2 estimate uses factors from the literature (Table 2 of Fattah et al., 2021, https://doi.org/10.1016/j.rsase.2021.100508). They were not measured in Keraniganj.
 * The links between land cover and heat are associations, not proof of cause.
 * LST in 2000 comes from two scenes and is a statistical outlier. It is kept as measured.
 * NDVI and NDBI in 2013 have no clear observation for about 10% of the area.
 
 ## Not included
 
-* **Data and result tables.** This repository holds code only.
+* **Data and result tables.** This repository holds code only. The processed data will be shared on Mendeley Data, and the link
+  will be added here.
 * **Figure 1** (study area). It was made in GIS software.
 
 ## Licence

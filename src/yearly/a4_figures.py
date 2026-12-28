@@ -231,7 +231,7 @@ for x, y in zip(mm.index, mm.CO2):
     )
 a.axhline(0, color=MUTED, lw=0.8)
 a.set_xticks(mm.index)
-a.set_ylabel("CO2 (recalculated)")
+a.set_ylabel("CO2 (kt per year)")
 a.set_title("CO2 from land cover", fontsize=9)
 save(fig, "fig5_supplementary_data")
 print(sorted(p.name for p in M.FIG.glob("*.png")), round(r, 3), len(d))

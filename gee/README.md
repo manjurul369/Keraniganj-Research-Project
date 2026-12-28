@@ -17,6 +17,7 @@ to Google Drive.
   Scripts 03 and 04 have `END_MONTH = 6` because they stop before 1 June.
 * In script 02, Landsat 8 reflectance is converted to Landsat 7-equivalent values (Roy et al., 2016). This is the
   `ROY_ON` part of the file names.
+* In script 02, the images for 2010 come from the Landsat source with the largest valid coverage of the study area.
 * The scripts read the study-area boundary from an Earth Engine asset, and script 01 also reads training geometries.
   You need read access to these assets. For the boundary you can also use your own file: change the path in `aoi`.
 * To use the maps with the Python code, put them in `data/raster/`. The folders and file names are listed in
