@@ -131,8 +131,8 @@ Part C needs the maps of part B, and part D needs all the others.
 
 ## Not included
 
-* **Data and result tables.** This repository holds code only. The processed data will be shared on Mendeley Data, and the link
-  will be added here.
+* **Data and result tables.** This repository holds code only. The processed data are on Mendeley Data:
+  https://doi.org/10.17632/h256n6n3nn.1
 * **Figure 1** (study area). It was made in GIS software.
 
 ## Licence
