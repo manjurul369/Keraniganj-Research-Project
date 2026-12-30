@@ -1,4 +1,4 @@
-# Land-cover change, surface heat and hotspot forecasting in Keraniganj, Bangladesh (1995–2025)
+# Land-Cover Change and Surface Heat in a Peri-Urban Delta: Hotspot Forecasting and Targeted Greening in Keraniganj, Bangladesh
 
 Code for the study
 
